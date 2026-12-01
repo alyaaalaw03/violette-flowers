@@ -1,0 +1,1055 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Mia ve Lucy - Giriş Bölümü</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #14101c; display: flex; align-items: center; justify-content: center; }
+  #oda { position: relative; background: #000; overflow: hidden; font-family: sans-serif; }
+  #arka { position: absolute; left: 0; top: 0; width: 100%; height: 100%; image-rendering: pixelated; image-rendering: crisp-edges; }
+
+  .karakter { position: absolute; left: 0; top: 0; will-change: transform; }
+  .karakter img { display: block; width: 100%; height: 100%; image-rendering: pixelated; image-rendering: crisp-edges; }
+  .kutu { display: none; width: 100%; height: 100%; box-sizing: border-box; color: #14101c; font: 11px monospace; padding: 3px; }
+
+  /* Pencereden dışarı bakış */
+  #pencere { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: none; z-index: 800; }
+  #pcz { position: absolute; left: 0; top: 0; width: 100%; height: 100%; image-rendering: pixelated; image-rendering: crisp-edges; }
+  #golge { position: absolute; display: none; z-index: 801; filter: brightness(0); opacity: .92; image-rendering: pixelated; image-rendering: crisp-edges; }
+  #cerceve {
+    position: absolute; left: 0; top: 0; width: 100%; height: 100%; box-sizing: border-box; z-index: 802; pointer-events: none;
+    border: 18px solid #caa66a;
+    background:
+      linear-gradient(#caa66a, #caa66a) center / 8px 100% no-repeat,
+      linear-gradient(#caa66a, #caa66a) center / 100% 8px no-repeat;
+    box-shadow: inset 0 0 40px rgba(0,0,0,.6);
+  }
+
+  #etkilesim {
+    position: absolute; display: none; z-index: 900; transform: translate(-50%, -100%);
+    background: rgba(20,14,34,.9); color: #fff; font-size: 13px; padding: 3px 8px;
+    border: 1px solid #cbbfe6; border-radius: 6px; white-space: nowrap; pointer-events: none;
+  }
+  #gorev {
+    position: absolute; left: 10px; top: 8px; z-index: 3000; display: none;
+    background: rgba(20,14,34,.75); color: #e9defa; font-size: 14px; padding: 5px 10px; border-radius: 6px;
+  }
+  #ipucu { position: absolute; right: 10px; bottom: 6px; z-index: 3000; color: #8f84a8; font: 11px monospace; }
+
+  #diyalog {
+    position: absolute; left: 24px; right: 24px; bottom: 26px; z-index: 2500; display: none;
+    background: rgba(20,14,34,.93); border: 2px solid #cbbfe6; border-radius: 8px;
+    color: #fff; padding: 10px 16px; min-height: 52px; font-size: 18px; line-height: 1.35;
+  }
+  #dKim { display: block; font-size: 15px; margin-bottom: 2px; }
+  #diyalog i { position: absolute; right: 12px; bottom: 6px; font-size: 12px; color: #cbbfe6; animation: yan 1s infinite; }
+  @keyframes yan { 50% { opacity: .2; } }
+
+  #dugum {
+    position: absolute; left: 50%; bottom: 110px; transform: translateX(-50%); z-index: 2600; display: none;
+    background: rgba(20,14,34,.92); border: 2px solid #cbbfe6; border-radius: 8px; color: #fff;
+    font: 20px monospace; padding: 10px 18px; text-align: center; white-space: nowrap;
+  }
+
+  #yazi {
+    position: absolute; left: 50%; top: 38%; z-index: 1200; display: none; transform: translate(-50%, -50%);
+    font: bold 64px sans-serif; color: #ffe9a0; text-shadow: 3px 3px 0 #5a2d00, -2px -2px 0 #5a2d00;
+    animation: zipla .5s ease-out;
+  }
+  @keyframes zipla { from { transform: translate(-50%, -50%) scale(.3); } to { transform: translate(-50%, -50%) scale(1); } }
+
+  #karart { position: absolute; left: 0; top: 0; width: 100%; height: 100%; background: #000; opacity: 0; z-index: 2800; pointer-events: none; transition: opacity .8s; }
+
+  #basarim {
+    position: absolute; top: 14px; right: -340px; z-index: 3500; width: 300px;
+    background: linear-gradient(#3a2d57, #241a38); border: 2px solid #f0cf6e; border-radius: 10px;
+    color: #fff; padding: 10px 14px; display: flex; gap: 12px; align-items: center;
+    transition: right .6s cubic-bezier(.2,.9,.3,1.2);
+  }
+  #basarim .yildiz { font-size: 34px; color: #f0cf6e; }
+  #basarim small { color: #f0cf6e; font-size: 12px; }
+  #basarim b { font-size: 20px; }
+
+  #sonKart {
+    position: absolute; left: 0; top: 0; width: 100%; height: 100%; z-index: 4500; display: none;
+    background: rgba(10,6,20,.82); color: #fff; text-align: center; flex-direction: column;
+    align-items: center; justify-content: center; gap: 10px;
+  }
+  #sonKart b { font-size: 36px; } #sonKart span { font-size: 18px; color: #cbbfe6; }
+</style>
+</head>
+<body>
+<div id="oda">
+  <canvas id="arka"></canvas>
+  <div id="pencere">
+    <canvas id="pcz"></canvas>
+    <img id="golge" alt="">
+    <div id="cerceve"></div>
+  </div>
+  <div id="etkilesim"></div>
+  <div id="gorev"></div>
+  <div id="ipucu">WASD: yürü · E / Boşluk: etkileşim ve devam</div>
+  <div id="dugum"></div>
+  <div id="yazi"></div>
+  <div id="diyalog"><b id="dKim"></b><span id="dMetin"></span><i>E ▶</i></div>
+  <div id="karart"></div>
+  <div id="basarim"><div class="yildiz">★</div><div><small>Başarım kazanıldı</small><br><b>Bu da kim?</b></div></div>
+  <div id="sonKart"><b>Bölüm sonu</b><span>Devamı yakında...</span><span>Baştan oynamak için R tuşuna bas</span></div>
+</div>
+
+<script>
+// =====================================================
+//  AYARLAR
+// =====================================================
+const SPRITE_GENISLIK = 32;     // karakter resminin genişliği (piksel)
+const SPRITE_YUKSEKLIK = 48;    // karakter resminin yüksekliği (piksel)
+const OLCEK = 2.25;             // ekranda kaç kat büyük gösterilsin
+const ODA_GENISLIK = 426;       // oyun alanı genişliği (oyun pikseli)
+const ODA_YUKSEKLIK = 320;      // oyun alanı yüksekliği (oyun pikseli)
+
+const MIA_HIZ = 40;             // Mia'nın yürüme hızı
+const MIA_YARALI_HIZ = 30;      // düştükten sonraki (yaralı) yürüme hızı
+const LUCY_YAVAS_HIZ = 16;      // Lucy uzaktan yavaşça gelirken hızı
+const IZ_ARALIK = 14;           // Lucy her kaç pikselde bir ışık parçası bıraksın
+const IZ_OMUR = 10;             // ışık parçası kaç saniye görünsün
+const IZ_RENK = "190,240,255";  // ışığın rengi (R,G,B)
+const YAZI_HIZI = 45;           // diyalog yazılma hızı (harf/saniye)
+
+const RESIM_KLASORU = "";       // resimler bu dosyayla aynı klasörde
+const ZEMIN_DOSYASI = "mia-oda-zemini.png";
+const ZEMIN_BOYUT = 64;         // zemin karosu boyutu (64x64)
+
+const MIA_DOSYALAR = {
+  "sag-bak":  ["mia-sag-bak.png"],
+  "sol-bak":  ["mia-sol-bak.png"],
+  "sag-yuru": ["mia-sag-yuru.gif", "mia-sag-yuru.png"],
+  "sol-yuru": ["mia-sol-yuru.gif", "mia-sol-yuru.png"],
+};
+const LUCY_DOSYALAR = {};
+for (const yon of ["sag", "sol"]) {
+  LUCY_DOSYALAR[yon + "-bak-acik"]    = ["lucy-" + yon + "-bak-acık.png", "lucy-" + yon + "-bak-acik.png", "lucy-" + yon + "-bak.png"];
+  LUCY_DOSYALAR[yon + "-bak-kapali"]  = ["lucy-" + yon + "-bak-kapalı.png", "lucy-" + yon + "-bak-kapali.png", "lucy-" + yon + "-bak-kapal_.png"];
+  LUCY_DOSYALAR[yon + "-yuru-acik"]   = ["lucy-" + yon + "-yuru-acık.gif", "lucy-" + yon + "-yuru-acik.gif", "lucy-" + yon + "-yuru.gif", "lucy-" + yon + "-yuru-acık.png", "lucy-" + yon + "-yuru.png"];
+  LUCY_DOSYALAR[yon + "-yuru-kapali"] = ["lucy-" + yon + "-yuru-kapalı.gif", "lucy-" + yon + "-yuru-kapali.gif", "lucy-" + yon + "-yuru-kapal_.gif", "lucy-" + yon + "-yuru-kapalı.png"];
+}
+
+// =====================================================
+//  HİKÂYE METİNLERİ - istediğin gibi değiştirebilirsin
+//  kim: "Mia", "Lucy" veya "" (içinden geçen düşünce)
+// =====================================================
+const METIN = {
+  basla: [
+    { kim: "", metin: "Gece oldu... Perdeleri kapatıp yatsam iyi olur." },
+  ],
+  pencere1: [
+    { kim: "Mia", metin: "Dışarısı ne kadar sessiz..." },
+    { kim: "Mia", metin: "Dur bir dakika... Şu uzaktaki ağaç... Bu ağaç daha önce burada mıydı ya?" },
+    { kim: "Mia", metin: "Üstünde bir ışık da var! Çok tuhaf..." },
+  ],
+  pencere2: [
+    { kim: "Mia", metin: "Bahçede bir ışık var... ve hareket ediyor!" },
+    { kim: "Mia", metin: "Orada biri mi var? Bir gölge görüyorum..." },
+    { kim: "Mia", metin: "Gidip bakmalıyım. Ama kapıdan çıkarsam beni yakalarlar." },
+  ],
+  hancer: [
+    { kim: "Mia", metin: "Ailemden kalan hançer... Belki işime yarar." },
+  ],
+  perdeBagla: [
+    { kim: "Mia", metin: "Perdeleri birbirine bağlayıp kuleden inebilirim!" },
+  ],
+  perdeHazir: [
+    { kim: "Mia", metin: "Tamam, hazır. Biraz kısa gibi ama... idare eder!" },
+  ],
+  inis1Uc: [
+    { kim: "Mia", metin: "Perde... bitti mi?! Yere daha çok var!" },
+    { kim: "Mia", metin: "Tutunamıyorum, kayıyorum! Aaaaa!" },
+  ],
+  inis1Son: [
+    { kim: "Mia", metin: "Ahh... Neyse ki çalıya düştüm. Ama her yerim sızlıyor." },
+  ],
+  bahce: [
+    { kim: "Mia", metin: "Auu... Neyse ki perdeyi yanımda getirmişim." },
+    { kim: "Mia", metin: "Işık kale duvarının ötesine gitmiş gibiydi. Oradan geçmem lazım!" },
+  ],
+  duvarBagla: [
+    { kim: "Mia", metin: "Kale duvarı çok yüksek... Perdeyi buraya bağlayıp tekrar ineceğim." },
+  ],
+  inis2Uc: [
+    { kim: "Mia", metin: "Yine mi kısa kaldı?! Bu sefer altımda çalı yok!" },
+    { kim: "Mia", metin: "Aaaaaa!" },
+  ],
+  inis2Son: [
+    { kim: "Mia", metin: "Ayyy... Yine düştüm..." },
+  ],
+  disMia: [
+    { kim: "Mia", metin: "Auu... Bu sefer gerçekten canım yandı. Ama dışarıdayım!" },
+  ],
+  lucy: [
+    { kim: "Lucy", metin: "...Sen de kimsin?" },
+  ],
+};
+const GOREV = {
+  pencere1: "Sol pencereye git ve perdeyi kapat",
+  pencere2: "Sağ pencerenin perdesini de kapat",
+  hancer: "Çekmeceden hançeri al",
+  perde: "Sağ pencerenin yanında perdeleri birleştir",
+  duvar: "Kale duvarına git (sağ alt köşe)",
+};
+
+// =====================================================
+//  YARDIMCILAR
+// =====================================================
+const W = ODA_GENISLIK, H = ODA_YUKSEKLIK;
+const oda = document.getElementById("oda");
+oda.style.width = W * OLCEK + "px";
+oda.style.height = H * OLCEK + "px";
+
+const arkaTuval = document.getElementById("arka");
+arkaTuval.width = W; arkaTuval.height = H;
+const arka = arkaTuval.getContext("2d");
+
+const pczTuval = document.getElementById("pcz");
+pczTuval.width = W; pczTuval.height = H;
+const pcz = pczTuval.getContext("2d");
+
+const el = (id) => document.getElementById(id);
+const pencereKutu = el("pencere"), golge = el("golge"), etkilesimKutu = el("etkilesim");
+const gorevKutu = el("gorev"), diyalogKutu = el("diyalog"), dKim = el("dKim"), dMetin = el("dMetin");
+const dugumKutu = el("dugum"), yaziKutu = el("yazi"), karartKutu = el("karart");
+const basarimKutu = el("basarim"), sonKart = el("sonKart");
+
+// Mia'nın odası zemin görselini (64x64) yükle
+const odaZeminResim = new Image();
+let odaZeminHazir = false;
+odaZeminResim.onload = () => { odaZeminHazir = true; };
+odaZeminResim.src = RESIM_KLASORU + ZEMIN_DOSYASI;
+
+function rastgele(tohum) {
+  let a = tohum;
+  return function () {
+    a |= 0; a = a + 0x6D2B79F5 | 0;
+    let t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+const CICEK_RENK = ["#9b6bd6", "#b88be6", "#7a4bb5", "#d1b3f5"];
+function cicekUret(n, y0, y1, tohum) {
+  const r = rastgele(tohum), l = [];
+  for (let i = 0; i < n; i++) l.push({ x: r() * W, y: y0 + r() * (y1 - y0), renk: CICEK_RENK[Math.floor(r() * 4)], f: r() * 6.28 });
+  return l;
+}
+const YILDIZLAR = (() => { const r = rastgele(7), l = []; for (let i = 0; i < 70; i++) l.push({ x: r() * W, y: r() * 200, b: r() < 0.2 ? 2 : 1, f: r() * 6.28 }); return l; })();
+const CICEK_PENCERE1 = cicekUret(260, 236, H, 11);
+const CICEK_PENCERE2 = cicekUret(260, 210, H, 12);
+const CICEK_ZEMIN = cicekUret(90, 292, H, 13);
+const CICEK_BAHCE = cicekUret(150, 70, 250, 14);
+const CICEK_DIS = cicekUret(420, 54, H, 15);
+const CIM_BAHCE = (() => { const r = rastgele(21), l = []; for (let i = 0; i < 260; i++) l.push({ x: r() * W, y: r() * H, a: r() < 0.5 }); return l; })();
+const CIM_DIS = (() => { const r = rastgele(22), l = []; for (let i = 0; i < 260; i++) l.push({ x: r() * W, y: 50 + r() * (H - 50), a: r() < 0.5 }); return l; })();
+
+// Resmi dosya adı listesinden yükle (ilk bulunamazsa sıradakini dene)
+function yedekliYukle(img, liste, bulunamadi) {
+  let i = 0;
+  function dene() {
+    if (i >= liste.length) { if (bulunamadi) bulunamadi(); return; }
+    img.src = RESIM_KLASORU + liste[i];
+  }
+  img.onerror = () => { i++; dene(); };
+  dene();
+}
+
+// Bir karakter (resim + geçici kutu) oluşturur
+function karakterOlustur(dosyalar, kutuRengi, etiket) {
+  const kap = document.createElement("div");
+  kap.className = "karakter";
+  kap.style.width = SPRITE_GENISLIK * OLCEK + "px";
+  kap.style.height = SPRITE_YUKSEKLIK * OLCEK + "px";
+  const resim = document.createElement("img");
+  resim.alt = etiket;
+  const kutu = document.createElement("div");
+  kutu.className = "kutu";
+  kutu.style.background = kutuRengi;
+  kap.appendChild(resim);
+  kap.appendChild(kutu);
+  oda.appendChild(kap);
+
+  let gosterilen = "";
+  return {
+    durumAyarla(anahtar) {
+      if (anahtar === gosterilen) return;   // aynıysa dokunma (GIF baştan başlamasın)
+      gosterilen = anahtar;
+      kutu.style.display = "none";
+      resim.style.display = "block";
+      yedekliYukle(resim, dosyalar[anahtar], () => {
+        resim.style.display = "none";
+        kutu.style.display = "block";
+        kutu.textContent = etiket + " " + anahtar;
+      });
+    },
+    konumla(x, y, aci) {
+      kap.style.transform = "translate(" + Math.round(x) * OLCEK + "px," + Math.round(y) * OLCEK + "px)" + (aci ? " rotate(" + aci + "deg)" : "");
+      kap.style.zIndex = Math.round(y);       // aşağıdaki karakter öne çıksın
+    },
+    goster() { kap.style.display = "block"; },
+    gizle() { kap.style.display = "none"; },
+  };
+}
+const miaEkran = karakterOlustur(MIA_DOSYALAR, "#f2e6a0", "Mia");
+const lucyEkran = karakterOlustur(LUCY_DOSYALAR, "#8fd6a0", "Lucy");
+
+// Pencerede görünen Lucy gölgesi
+let golgeYok = false;
+yedekliYukle(golge, LUCY_DOSYALAR["sag-bak-kapali"], () => { golgeYok = true; golge.style.display = "none"; });
+
+// =====================================================
+//  DURUM
+// =====================================================
+const mia = { x: 200, y: 170, yon: "sag", yuruyor: false, aci: 0, yarali: false };
+const lucy = { x: 0, y: 0, yon: "sol", yuruyor: false, kapuson: "kapali" };
+
+let sahne = "";
+let engeller = [];
+let sinir = { x0: 0, y0: 0, x1: 0, y1: 0 };
+let cizArka = function () {};
+let odaAsama = 0;            // 0: sol pencere, 1: sağ pencere, 2: hançer, 3: perdeleri birleştir
+let bahceAsama = 0;
+let pencere1Kapali = false, perdeAlindi = false, hancerAlindi = false;
+
+let diyalog = null;
+let dugum = null;
+let pencereTur = 0, pencereT = 0;
+let kesit = null;            // iniş ve son sahne zaman çizelgesi
+let gecis = false;           // ekran kararırken kilit
+let titre = 0;
+let zaman = 0;
+const izler = [];
+let izMesafe = 0;
+const gorevler = [];         // zamanlı işler
+function sonra(sn, fn) { gorevler.push({ kalan: sn, fn: fn }); }
+
+function kilitli() { return !!(diyalog || dugum || kesit || gecis || pencereTur); }
+
+// =====================================================
+//  ARAYÜZ İŞLEMLERİ
+// =====================================================
+function gorevYaz(s) {
+  gorevKutu.textContent = s ? "▸ " + s : "";
+  gorevKutu.style.display = s ? "block" : "none";
+}
+function karart(kapat) { karartKutu.style.opacity = kapat ? "1" : "0"; }
+function sahneGecis(fn) {
+  gecis = true;
+  karart(true);
+  sonra(0.9, function () {
+    fn();
+    karart(false);
+    sonra(0.8, function () { gecis = false; });
+  });
+}
+function yaziGoster(metin) {
+  yaziKutu.textContent = metin;
+  yaziKutu.style.display = "none";
+  void yaziKutu.offsetWidth;            // animasyonu baştan başlat
+  yaziKutu.style.display = "block";
+  sonra(1.0, function () { yaziKutu.style.display = "none"; });
+}
+
+// Diyalog
+function konus(satirlar, bitince) {
+  diyalog = { s: satirlar, i: 0, say: 0, bitince: bitince || null };
+  diyalogGoster();
+}
+function diyalogGoster() {
+  const d = diyalog, l = d.s[d.i];
+  d.say = 0;
+  dKim.textContent = l.kim || "";
+  dKim.style.color = l.kim === "Lucy" ? "#9fe6c0" : "#ffe9a0";
+  dMetin.textContent = "";
+  diyalogKutu.style.display = "block";
+}
+function diyalogIlerlet() {
+  const d = diyalog, l = d.s[d.i];
+  if (d.say < l.metin.length) { d.say = l.metin.length; dMetin.textContent = l.metin; return; }
+  d.i++;
+  if (d.i >= d.s.length) {
+    diyalog = null;
+    diyalogKutu.style.display = "none";
+    if (d.bitince) d.bitince();
+  } else {
+    diyalogGoster();
+  }
+}
+
+// Perdeleri düğümleme (E'ye art arda bas)
+function dugumBaslat(hedef, bitince) {
+  dugum = { say: 0, hedef: hedef, bitince: bitince };
+  dugumYaz();
+  dugumKutu.style.display = "block";
+}
+function dugumYaz() {
+  let s = "";
+  for (let i = 0; i < dugum.hedef; i++) s += i < dugum.say ? "▮" : "▯";
+  dugumKutu.textContent = "Perdeleri düğümle! E'ye art arda bas  " + s;
+}
+function dugumBas() {
+  dugum.say++;
+  titre = 0.12;
+  if (dugum.say >= dugum.hedef) {
+    const b = dugum.bitince;
+    dugum = null;
+    dugumKutu.style.display = "none";
+    b();
+  } else {
+    dugumYaz();
+  }
+}
+
+// Pencereden dışarı bak
+function pencereAc(tur, satirlar, bitince) {
+  pencereTur = tur;
+  pencereT = 0;
+  pencereKutu.style.display = "block";
+  golge.style.display = (tur === 2 && !golgeYok) ? "block" : "none";
+  konus(satirlar, function () {
+    pencereKutu.style.display = "none";
+    golge.style.display = "none";
+    pencereTur = 0;
+    if (bitince) bitince();
+  });
+}
+
+// =====================================================
+//  TUŞLAR
+// =====================================================
+const basili = {};
+window.addEventListener("keydown", (e) => {
+  basili[e.code] = true;
+  if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space"].includes(e.code)) e.preventDefault();
+  if (e.repeat) return;
+  if (e.code === "KeyE" || e.code === "Space" || e.code === "Enter") etkilesimBasildi();
+  if (e.code === "KeyR" && sonKart.style.display === "flex") location.reload();
+});
+window.addEventListener("keyup", (e) => { basili[e.code] = false; });
+
+function etkilesimBasildi() {
+  if (diyalog) { diyalogIlerlet(); return; }
+  if (dugum) { dugumBas(); return; }
+  if (kilitli()) return;
+  const z = aktifZon();
+  if (z) z.calis();
+}
+
+// =====================================================
+//  ETKİLEŞİM BÖLGELERİ
+// =====================================================
+const ZON = {
+  pencere1: { x: 50, y: 60, w: 100, h: 55 },
+  pencere2: { x: 260, y: 60, w: 100, h: 55 },
+  cekmece: { x: 300, y: 172, w: 110, h: 60 },
+  kanca: { x: 316, y: 196, w: 80, h: 70 },
+};
+function icinde(z) {
+  const fx = mia.x + 16, fy = mia.y + 46;
+  return fx >= z.x && fx <= z.x + z.w && fy >= z.y && fy <= z.y + z.h;
+}
+function aktifZon() {
+  if (sahne === "oda") {
+    if (odaAsama === 0 && icinde(ZON.pencere1)) return { etiket: "Perdeyi kapat", calis: pencere1Etkilesim };
+    if (odaAsama === 1 && icinde(ZON.pencere2)) return { etiket: "Perdeyi kapat", calis: pencere2Etkilesim };
+    if (odaAsama === 2 && icinde(ZON.cekmece)) return { etiket: "Hançeri al", calis: hancerEtkilesim };
+    if (odaAsama === 3 && icinde(ZON.pencere2)) return { etiket: "Perdeleri birleştir", calis: perdeEtkilesim };
+  }
+  if (sahne === "bahce" && bahceAsama === 0 && icinde(ZON.kanca)) {
+    return { etiket: "Perdeyi bağla", calis: duvarEtkilesim };
+  }
+  return null;
+}
+
+// ---- Odadaki olaylar ----
+function pencere1Etkilesim() {
+  pencereAc(1, METIN.pencere1, function () {
+    pencere1Kapali = true;
+    odaAsama = 1;
+    gorevYaz(GOREV.pencere2);
+  });
+}
+function pencere2Etkilesim() {
+  pencereAc(2, METIN.pencere2, function () {
+    odaAsama = 2;
+    gorevYaz(GOREV.hancer);
+  });
+}
+function hancerEtkilesim() {
+  konus(METIN.hancer, function () {
+    hancerAlindi = true;
+    odaAsama = 3;
+    gorevYaz(GOREV.perde);
+  });
+}
+function perdeEtkilesim() {
+  konus(METIN.perdeBagla, function () {
+    gorevYaz("");
+    dugumBaslat(6, function () {
+      perdeAlindi = true;
+      konus(METIN.perdeHazir, function () { sahneGecis(function () { inisBaslat(1); }); });
+    });
+  });
+}
+function duvarEtkilesim() {
+  konus(METIN.duvarBagla, function () {
+    gorevYaz("");
+    dugumBaslat(4, function () { sahneGecis(function () { inisBaslat(2); }); });
+  });
+}
+
+// =====================================================
+//  SAHNE KURULUMLARI
+// =====================================================
+function odaBaslat() {
+  sahne = "oda";
+  kesit = null;
+  engeller = [
+    { x: 14, y: 104, w: 92, h: 104 },    // yatak
+    { x: 328, y: 128, w: 74, h: 48 },    // çekmece
+  ];
+  sinir = { x0: 0, y0: 22, x1: 394, y1: 272 };
+  cizArka = cizOda;
+  mia.x = 200; mia.y = 170; mia.yon = "sag"; mia.aci = 0;
+  miaEkran.goster(); lucyEkran.gizle();
+  gorevYaz(GOREV.pencere1);
+  konus(METIN.basla);
+}
+
+function bahceBaslat() {
+  sahne = "bahce";
+  kesit = null;
+  engeller = [];
+  sinir = { x0: 0, y0: 22, x1: 394, y1: 208 };
+  cizArka = cizBahce;
+  mia.x = 84; mia.y = 104; mia.yon = "sag"; mia.aci = 0; mia.yarali = true;
+  miaEkran.goster(); lucyEkran.gizle();
+  bahceAsama = 0;
+  gorevYaz(GOREV.duvar);
+  konus(METIN.bahce);
+}
+
+// İniş sahneleri (1: kule + çalı, 2: kale duvarı)
+function inisBaslat(tur) {
+  sahne = "inis";
+  engeller = [];
+  cizArka = tur === 1 ? cizKule : cizDuvar;
+  mia.x = 199; mia.y = 56; mia.yon = "sag"; mia.yuruyor = false; mia.aci = 0;
+  miaEkran.goster(); lucyEkran.gizle();
+  gorevYaz("");
+  kesit = { tur: tur, faz: 0, t: 0, vy: 0, cali: 0 };
+}
+function inisGuncelle(dt) {
+  const k = kesit;
+  if (diyalog) return;
+  k.t += dt;
+  if (k.faz === 0) {                         // yavaşça aşağı iner
+    const p = Math.min(1, k.t / 5);
+    mia.y = 56 + 112 * p;
+    mia.x = 199 + Math.sin(k.t * 2.2) * 3;
+    if (p >= 1) {
+      k.faz = 1;
+      konus(k.tur === 1 ? METIN.inis1Uc : METIN.inis2Uc, function () { k.faz = 2; k.t = 0; k.vy = 0; });
+    }
+  } else if (k.faz === 2) {                  // düşer
+    k.vy += 420 * dt;
+    mia.y += k.vy * dt;
+    mia.x += (199 - mia.x) * Math.min(1, dt * 6);
+    if (mia.y >= 222) {
+      mia.y = 222;
+      k.faz = 3; k.t = 0;
+      titre = k.tur === 1 ? 0.5 : 0.8;
+      yaziGoster(k.tur === 1 ? "AUU!" : "AUUU!!");
+      if (k.tur === 1) k.cali = 1;
+      if (k.tur === 2) mia.aci = 90;         // yerde yatar
+    }
+  } else if (k.faz === 3) {                  // yere çarptı, biraz bekle
+    k.cali = Math.max(0, 1 - k.t * 1.8);
+    if (k.t > 1.2) {
+      k.faz = 4;
+      konus(k.tur === 1 ? METIN.inis1Son : METIN.inis2Son, function () {
+        if (k.tur === 1) sahneGecis(bahceBaslat);
+        else sahneGecis(disBaslat);
+      });
+    }
+  }
+}
+
+// Dışarıdaki son sahne: Lucy yavaşça gelir
+function disBaslat() {
+  sahne = "dis";
+  engeller = [];
+  cizArka = cizDis;
+  mia.x = 170; mia.y = 120; mia.yon = "sag"; mia.aci = 90; mia.yuruyor = false;
+  lucy.x = W + 10; lucy.y = 118; lucy.yon = "sol"; lucy.yuruyor = false; lucy.kapuson = "kapali";
+  miaEkran.goster(); lucyEkran.gizle();
+  gorevYaz("");
+  kesit = { faz: 0, t: 0 };
+}
+function disGuncelle(dt) {
+  const k = kesit;
+  if (diyalog) return;
+  k.t += dt;
+  if (k.faz === 0 && k.t > 1.3) {            // yerde yatıyor, sonra konuşur ve kalkar
+    k.faz = 1;
+    konus(METIN.disMia, function () { mia.aci = 0; k.faz = 2; k.t = 0; });
+  } else if (k.faz === 2 && k.t > 1.6) {     // Lucy uzakta görünür
+    k.faz = 3;
+    lucyEkran.goster();
+    lucy.yuruyor = true;
+  } else if (k.faz === 3) {                  // yavaşça yaklaşır, arkasında ışık bırakır
+    lucy.x -= LUCY_YAVAS_HIZ * dt;
+    izMesafe += LUCY_YAVAS_HIZ * dt;
+    if (izMesafe >= IZ_ARALIK) {
+      izMesafe = 0;
+      izler.push({ x: lucy.x + 16, y: lucy.y + 44, yas: 0, faz: Math.random() * 6.28 });
+    }
+    if (lucy.x - (mia.x + 16) < 80) { lucy.yuruyor = false; k.faz = 4; k.t = 0; }
+  } else if (k.faz === 4 && k.t > 0.9) {     // kapüşonu açar ve konuşur
+    lucy.kapuson = "acik";
+    k.faz = 5;
+    konus(METIN.lucy, function () { k.faz = 6; k.t = 0; });
+  } else if (k.faz === 6 && k.t > 1.0) {     // başarım
+    basarimKutu.style.right = "14px";
+    k.faz = 7; k.t = 0;
+  } else if (k.faz === 7 && k.t > 4.5) {     // bölüm sonu
+    sonKart.style.display = "flex";
+    k.faz = 8;
+  }
+}
+
+// =====================================================
+//  HAREKET
+// =====================================================
+function engelVar(x, y) {
+  const fx = x + 9, fy = y + 42, fw = 14, fh = 6;
+  for (const b of engeller) {
+    if (fx < b.x + b.w && fx + fw > b.x && fy < b.y + b.h && fy + fh > b.y) return true;
+  }
+  return false;
+}
+function miaHareket(dt) {
+  let dx = 0, dy = 0;
+  if (basili["KeyA"] || basili["ArrowLeft"])  dx -= 1;
+  if (basili["KeyD"] || basili["ArrowRight"]) dx += 1;
+  if (basili["KeyW"] || basili["ArrowUp"])    dy -= 1;
+  if (basili["KeyS"] || basili["ArrowDown"])  dy += 1;
+  mia.yuruyor = (dx !== 0 || dy !== 0);
+  if (!mia.yuruyor) return;
+
+  const hiz = mia.yarali ? MIA_YARALI_HIZ : MIA_HIZ;
+  const uzunluk = Math.hypot(dx, dy);
+  const ax = (dx / uzunluk) * hiz * dt;
+  const ay = (dy / uzunluk) * hiz * dt;
+
+  let nx = Math.max(sinir.x0, Math.min(sinir.x1, mia.x + ax));
+  if (!engelVar(nx, mia.y)) mia.x = nx;
+  let ny = Math.max(sinir.y0, Math.min(sinir.y1, mia.y + ay));
+  if (!engelVar(mia.x, ny)) mia.y = ny;
+
+  if (dx < 0) mia.yon = "sol";
+  if (dx > 0) mia.yon = "sag";
+}
+
+// =====================================================
+//  GÜNCELLEME
+// =====================================================
+function guncelle(dt) {
+  // zamanlı işler
+  for (let i = gorevler.length - 1; i >= 0; i--) {
+    gorevler[i].kalan -= dt;
+    if (gorevler[i].kalan <= 0) { const f = gorevler[i].fn; gorevler.splice(i, 1); f(); }
+  }
+
+  // diyalog yazılması
+  if (diyalog) {
+    const l = diyalog.s[diyalog.i];
+    if (diyalog.say < l.metin.length) {
+      diyalog.say = Math.min(l.metin.length, diyalog.say + YAZI_HIZI * dt);
+      dMetin.textContent = l.metin.slice(0, Math.floor(diyalog.say));
+    }
+  }
+
+  if (sahne === "oda" || sahne === "bahce") {
+    if (!kilitli()) miaHareket(dt); else mia.yuruyor = false;
+  } else if (sahne === "inis") {
+    inisGuncelle(dt);
+  } else if (sahne === "dis") {
+    disGuncelle(dt);
+  }
+
+  if (pencereTur) pencereT += dt;
+
+  miaEkran.durumAyarla(mia.yon + (mia.yuruyor ? "-yuru" : "-bak"));
+  lucyEkran.durumAyarla(lucy.yon + (lucy.yuruyor ? "-yuru" : "-bak") + "-" + lucy.kapuson);
+}
+
+// =====================================================
+//  ÇİZİM: ortak parçalar
+// =====================================================
+function cizGok(c, t, yerY) {
+  const g = c.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, "#080b26");
+  g.addColorStop(1, "#2d2158");
+  c.fillStyle = g;
+  c.fillRect(0, 0, W, H);
+  for (const s of YILDIZLAR) {
+    if (s.y > yerY) continue;
+    const a = 0.5 + 0.5 * Math.sin(t * 2 + s.f);
+    c.fillStyle = "rgba(255,255,255," + (0.25 + a * 0.6) + ")";
+    c.fillRect(s.x, s.y, s.b, s.b);
+  }
+  // ay
+  c.fillStyle = "rgba(220,230,255,0.12)";
+  c.beginPath(); c.arc(70, 56, 30, 0, 6.2832); c.fill();
+  c.fillStyle = "#e9e6ff";
+  c.beginPath(); c.arc(70, 56, 16, 0, 6.2832); c.fill();
+  c.fillStyle = "rgba(150,140,200,0.5)";
+  c.beginPath(); c.arc(64, 52, 4, 0, 6.2832); c.fill();
+  c.beginPath(); c.arc(76, 62, 3, 0, 6.2832); c.fill();
+}
+
+// Dev ağaç (x: gövde ortası, yB: zemin, s: ölçek)
+function cizAgac(c, x, yB, s, t) {
+  const nabiz = 0.7 + 0.3 * Math.sin(t * 2);
+  c.save();
+  c.translate(x, yB);
+  c.scale(s, s);
+  const g = c.createRadialGradient(0, -140, 5, 0, -140, 150);
+  g.addColorStop(0, "rgba(" + IZ_RENK + "," + (0.45 * nabiz) + ")");
+  g.addColorStop(1, "rgba(" + IZ_RENK + ",0)");
+  c.fillStyle = g;
+  c.fillRect(-170, -300, 340, 300);
+  c.fillStyle = "#120e26";
+  c.beginPath();
+  c.moveTo(-22, 0); c.lineTo(-9, -90); c.lineTo(9, -90); c.lineTo(24, 0);
+  c.closePath(); c.fill();
+  const daire = [[0, -138, 62], [-46, -114, 44], [48, -116, 46], [0, -178, 44], [-28, -160, 36], [34, -162, 38]];
+  for (const d of daire) { c.beginPath(); c.arc(d[0], d[1], d[2], 0, 6.2832); c.fill(); }
+  c.fillStyle = "rgba(255,255,255," + (0.6 + 0.4 * nabiz) + ")";
+  c.beginPath(); c.arc(0, -150, 5 + nabiz * 2, 0, 6.2832); c.fill();
+  c.fillStyle = "rgba(" + IZ_RENK + ",0.5)";
+  c.beginPath(); c.arc(0, -150, 12 + nabiz * 4, 0, 6.2832); c.fill();
+  c.restore();
+}
+
+function cizCicekler(c, liste, yMin, t) {
+  for (const f of liste) {
+    if (f.y < yMin) continue;
+    const sal = Math.sin(t * 1.5 + f.f) * 1;
+    c.fillStyle = f.renk;
+    c.fillRect(f.x + sal, f.y, 2, 3);
+  }
+}
+
+function cizCali(c, cx, cy, ezilme) {
+  c.save();
+  c.translate(cx, cy);
+  c.scale(1 + 0.15 * ezilme, 1 - 0.35 * ezilme);
+  const dairler = [[-30, 0, 16], [-12, -8, 18], [10, -10, 20], [30, -2, 16], [0, 2, 18]];
+  c.fillStyle = "#2e5a3a";
+  for (const d of dairler) { c.beginPath(); c.arc(d[0], d[1], d[2], 0, 6.2832); c.fill(); }
+  c.fillStyle = "#3f7d50";
+  for (const d of dairler) { c.beginPath(); c.arc(d[0] - 4, d[1] - 5, d[2] * 0.45, 0, 6.2832); c.fill(); }
+  c.restore();
+}
+
+// =====================================================
+//  ÇİZİM: Mia'nın odası
+// =====================================================
+function pencereCiz(c, x, durum) {
+  c.fillStyle = "#caa66a"; c.fillRect(x - 4, 8, 72, 50);
+  c.fillStyle = "#10163a"; c.fillRect(x, 12, 64, 42);
+  c.fillStyle = "#ffffff";
+  c.fillRect(x + 10, 20, 1, 1); c.fillRect(x + 44, 26, 1, 1); c.fillRect(x + 22, 40, 1, 1); c.fillRect(x + 54, 18, 1, 1);
+  c.fillStyle = "rgba(190,240,255,0.08)"; c.fillRect(x, 12, 64, 42);
+  c.fillStyle = "#caa66a"; c.fillRect(x + 31, 12, 2, 42); c.fillRect(x, 32, 64, 2);
+  if (durum === "yok") return;
+  c.fillStyle = "#caa66a"; c.fillRect(x - 14, 2, 92, 3);
+  if (durum === "acik") {
+    c.fillStyle = "#a03a5a"; c.fillRect(x - 10, 4, 16, 58); c.fillRect(x + 58, 4, 16, 58);
+    c.fillStyle = "#8a2f4c"; c.fillRect(x - 5, 4, 2, 58); c.fillRect(x + 64, 4, 2, 58);
+  } else {
+    c.fillStyle = "#a03a5a"; c.fillRect(x - 8, 4, 80, 58);
+    c.fillStyle = "#8a2f4c";
+    for (let i = 0; i < 8; i++) c.fillRect(x - 8 + i * 10 + 4, 4, 2, 58);
+  }
+}
+
+function odaZeminCiz(c) {
+  const zeminUst = 64;
+  if (odaZeminHazir) {
+    c.imageSmoothingEnabled = false;
+    for (let y = zeminUst; y < H; y += ZEMIN_BOYUT) {
+      for (let x = 0; x < W; x += ZEMIN_BOYUT) {
+        c.drawImage(odaZeminResim, x, y, ZEMIN_BOYUT, ZEMIN_BOYUT);
+      }
+    }
+  } else {
+    // Resim henüz yüklenmediyse veya bulunamazsa yedek ahşap zemin
+    c.fillStyle = "#6b4a3a"; c.fillRect(0, zeminUst, W, H - zeminUst);
+    c.fillStyle = "#5e4033"; for (let x = 0; x < W; x += 18) c.fillRect(x, zeminUst, 1, H - zeminUst);
+    c.fillStyle = "#74503f"; for (let y = 84; y < H; y += 22) c.fillRect(0, y, W, 1);
+  }
+}
+
+function cizOda(t) {
+  const c = arka;
+
+  // Zemin (64x64 mia-oda-zemini.png döşeli)
+  odaZeminCiz(c);
+
+  // Duvar
+  c.fillStyle = "#3b2a4d"; c.fillRect(0, 0, W, 64);
+  c.fillStyle = "#46335b"; for (let x = 0; x < W; x += 32) c.fillRect(x, 0, 2, 64);
+  c.fillStyle = "#2a1d38"; c.fillRect(0, 60, W, 6);
+
+  const durum1 = perdeAlindi ? "yok" : (pencere1Kapali ? "kapali" : "acik");
+  pencereCiz(c, 76, durum1);
+  pencereCiz(c, 286, perdeAlindi ? "yok" : "acik");
+
+  // halı
+  c.fillStyle = "#4a2f63"; c.beginPath(); c.ellipse(213, 200, 90, 40, 0, 0, 6.2832); c.fill();
+  c.fillStyle = "#5d3c7d"; c.beginPath(); c.ellipse(213, 200, 70, 28, 0, 0, 6.2832); c.fill();
+
+  // yatak
+  c.fillStyle = "#8a5a3a"; c.fillRect(16, 106, 88, 100);
+  c.fillStyle = "#d9d2e6"; c.fillRect(20, 110, 80, 92);
+  c.fillStyle = "#ffffff"; c.fillRect(28, 114, 64, 20);
+  c.fillStyle = "#c58bd8"; c.fillRect(20, 142, 80, 60);
+  c.fillStyle = "#b077c5"; c.fillRect(20, 142, 80, 4);
+
+  // çekmece
+  c.fillStyle = "#7a5230"; c.fillRect(330, 130, 70, 44);
+  c.fillStyle = "#8f6338"; c.fillRect(330, 130, 70, 8);
+  c.fillStyle = "#5e3d22"; c.fillRect(330, 152, 70, 1);
+  c.fillStyle = "#caa66a"; c.fillRect(361, 143, 8, 2); c.fillRect(361, 162, 8, 2);
+  if (!hancerAlindi) {
+    c.fillStyle = "rgba(255,235,160," + (0.25 + 0.2 * Math.sin(t * 3)) + ")";
+    c.beginPath(); c.arc(367, 126, 10, 0, 6.2832); c.fill();
+    c.fillStyle = "#d8dde8"; c.fillRect(360, 124, 14, 3);
+    c.fillStyle = "#c9a24a"; c.fillRect(356, 122, 4, 7);
+  }
+}
+
+// =====================================================
+//  ÇİZİM: pencereden dışarı bakış
+// =====================================================
+function cizPencere(tur, t) {
+  const c = pcz;
+  const yer = tur === 1 ? 236 : 210;
+  cizGok(c, t, yer);
+  c.fillStyle = tur === 1 ? "#241a3d" : "#1d2a2a";
+  c.fillRect(0, yer, W, H - yer);
+  cizCicekler(c, tur === 1 ? CICEK_PENCERE1 : CICEK_PENCERE2, yer, t);
+
+  if (tur === 1) {
+    cizAgac(c, 290, yer, 1, t);
+  } else {
+    cizAgac(c, 360, yer + 4, 0.42, t);
+    // ön plandaki çalılar
+    c.fillStyle = "#101a1a";
+    c.beginPath(); c.ellipse(50, 306, 70, 32, 0, 0, 6.2832); c.fill();
+    c.beginPath(); c.ellipse(390, 316, 80, 30, 0, 0, 6.2832); c.fill();
+
+    // Lucy gölgesi ve ışığı
+    const lx = 110 + Math.min(pencereT, 40) * 6;
+    const ly = 168;
+    if (!golgeYok) {
+      golge.style.left = lx * OLCEK + "px";
+      golge.style.top = ly * OLCEK + "px";
+      golge.style.width = SPRITE_GENISLIK * OLCEK * 1.1 + "px";
+      golge.style.height = SPRITE_YUKSEKLIK * OLCEK * 1.1 + "px";
+    } else {
+      c.fillStyle = "#050310";
+      c.beginPath(); c.moveTo(lx + 16, ly); c.lineTo(lx + 36, ly + 52); c.lineTo(lx - 4, ly + 52); c.closePath(); c.fill();
+    }
+    const ox = lx + 40, oy = ly + 34;
+    const nabiz = 0.7 + 0.3 * Math.sin(t * 4);
+    const g = c.createRadialGradient(ox, oy, 2, ox, oy, 46);
+    g.addColorStop(0, "rgba(" + IZ_RENK + "," + (0.8 * nabiz) + ")");
+    g.addColorStop(1, "rgba(" + IZ_RENK + ",0)");
+    c.fillStyle = g;
+    c.fillRect(ox - 50, oy - 50, 100, 100);
+    c.fillStyle = "#ffffff";
+    c.beginPath(); c.arc(ox, oy, 3, 0, 6.2832); c.fill();
+  }
+}
+
+// =====================================================
+//  ÇİZİM: iniş sahneleri
+// =====================================================
+function ipCiz(c, ux, uy, t) {
+  const hx = mia.x + 16, hy = mia.y + 8;
+  if (hy <= uy) return;
+  const sal = Math.sin(t * 2.2) * 4;
+  c.strokeStyle = "#a03a5a"; c.lineWidth = 3;
+  c.beginPath(); c.moveTo(ux, uy); c.quadraticCurveTo(ux + sal, (uy + hy) / 2, hx, hy); c.stroke();
+  c.fillStyle = "#6d2640";
+  for (let y = uy + 12; y < hy; y += 14) c.fillRect(ux + sal * ((y - uy) / (hy - uy)) - 2, y, 5, 4);
+}
+function cizKule(t) {
+  const c = arka;
+  cizGok(c, t, 288);
+  c.fillStyle = "#5b5470"; c.fillRect(120, 0, 190, 288);
+  c.fillStyle = "#4a4460";
+  for (let y = 14, r = 0; y < 288; y += 14, r++) {
+    c.fillRect(120, y, 190, 1);
+    for (let x = 120 + (r % 2) * 12; x < 310; x += 24) c.fillRect(x, y - 14, 1, 14);
+  }
+  c.fillStyle = "rgba(0,0,0,0.25)"; c.fillRect(120, 0, 10, 288); c.fillRect(300, 0, 10, 288);
+  // pencere (odanın ışığı)
+  c.fillStyle = "#2a2038"; c.fillRect(190, 14, 50, 56);
+  c.fillStyle = "#f3d58a"; c.fillRect(195, 19, 40, 46);
+  c.fillStyle = "#5b5470"; c.fillRect(190, 66, 50, 6);
+  // zemin
+  c.fillStyle = "#1f3a2a"; c.fillRect(0, 288, W, H - 288);
+  cizCicekler(c, CICEK_ZEMIN, 292, t);
+  cizCali(c, 215, 284, kesit ? kesit.cali : 0);
+  ipCiz(c, 215, 66, t);
+}
+function cizDuvar(t) {
+  const c = arka;
+  cizGok(c, t, 288);
+  cizAgac(c, 70, 292, 0.8, t);
+  c.fillStyle = "#1d2230"; c.fillRect(0, 288, W, H - 288);
+  cizCicekler(c, CICEK_ZEMIN, 292, t);
+  // kale duvarı
+  c.fillStyle = "#6c6684"; c.fillRect(150, 56, W - 150, 232);
+  for (let x = 150; x < W; x += 28) c.fillRect(x, 40, 16, 16);
+  c.fillStyle = "#5a5470";
+  for (let y = 70, r = 0; y < 288; y += 14, r++) {
+    c.fillRect(150, y, W - 150, 1);
+    for (let x = 150 + (r % 2) * 14; x < W; x += 28) c.fillRect(x, y - 14, 1, 14);
+  }
+  c.fillStyle = "rgba(0,0,0,0.25)"; c.fillRect(150, 56, 10, 232);
+  c.fillStyle = "#2a2a38"; c.fillRect(212, 60, 6, 8);   // kanca
+  ipCiz(c, 215, 64, t);
+}
+
+// =====================================================
+//  ÇİZİM: bahçe ve dış alan (yukarıdan görünüm)
+// =====================================================
+function tasDuvar(c, y0, y1) {
+  c.fillStyle = "#6c6684"; c.fillRect(0, y0, W, y1 - y0);
+  c.fillStyle = "#5a5470";
+  for (let y = y0 + 10, r = 0; y < y1; y += 10, r++) {
+    c.fillRect(0, y, W, 1);
+    for (let x = (r % 2) * 12; x < W; x += 24) c.fillRect(x, y - 10, 1, 10);
+  }
+}
+function cizBahce(t) {
+  const c = arka;
+  c.fillStyle = "#1d3326"; c.fillRect(0, 0, W, H);
+  for (const s of CIM_BAHCE) { c.fillStyle = s.a ? "#244031" : "#162a1e"; c.fillRect(s.x, s.y, 2, 2); }
+  for (const f of CICEK_BAHCE) {
+    c.fillStyle = f.renk; c.fillRect(f.x, f.y, 3, 3);
+    c.fillStyle = "#e6d3ff"; c.fillRect(f.x + 1, f.y + 1, 1, 1);
+  }
+  // kule tabanı
+  c.fillStyle = "#4d4663"; c.beginPath(); c.arc(60, -10, 86, 0, 6.2832); c.fill();
+  c.fillStyle = "#5b5470"; c.beginPath(); c.arc(60, -10, 74, 0, 6.2832); c.fill();
+  // düştüğü çalı
+  cizCali(c, 100, 120, 0);
+  // kale duvarı
+  tasDuvar(c, 262, H);
+  c.fillStyle = "#8b84a6"; c.fillRect(0, 258, W, 6);
+  // kanca ve parıltısı
+  c.fillStyle = "#2a2a38"; c.fillRect(349, 250, 6, 10);
+  if (bahceAsama === 0) {
+    c.strokeStyle = "rgba(190,240,255," + (0.5 + 0.4 * Math.sin(t * 4)) + ")";
+    c.lineWidth = 2;
+    c.beginPath(); c.arc(352, 255, 11 + Math.sin(t * 4) * 2, 0, 6.2832); c.stroke();
+  }
+}
+function cizDis(t) {
+  const c = arka;
+  c.fillStyle = "#16301f"; c.fillRect(0, 0, W, H);
+  for (const s of CIM_DIS) { c.fillStyle = s.a ? "#1c3b28" : "#102418"; c.fillRect(s.x, s.y, 2, 2); }
+  for (const f of CICEK_DIS) {
+    const sal = Math.sin(t * 1.5 + f.f) * 0.6;
+    c.fillStyle = f.renk; c.fillRect(f.x + sal, f.y, 3, 3);
+    c.fillStyle = "#e6d3ff"; c.fillRect(f.x + 1 + sal, f.y + 1, 1, 1);
+  }
+  // kale duvarı
+  tasDuvar(c, 0, 46);
+  c.fillStyle = "#8b84a6"; c.fillRect(0, 46, W, 6);
+  c.fillStyle = "rgba(0,0,0,0.3)"; c.fillRect(0, 52, W, 6);
+  // dev ağacın tepesi (yukarıdan)
+  const nabiz = 0.7 + 0.3 * Math.sin(t * 2);
+  const g = c.createRadialGradient(350, 10, 10, 350, 10, 150);
+  g.addColorStop(0, "rgba(" + IZ_RENK + "," + (0.35 * nabiz) + ")");
+  g.addColorStop(1, "rgba(" + IZ_RENK + ",0)");
+  c.fillStyle = g; c.fillRect(200, 0, 226, 170);
+  c.fillStyle = "#0f2a1c";
+  for (const d of [[350, 4, 80], [300, 10, 56], [400, 20, 50], [345, -10, 60]]) { c.beginPath(); c.arc(d[0], d[1], d[2], 0, 6.2832); c.fill(); }
+  c.fillStyle = "rgba(255,255,255," + (0.6 + 0.4 * nabiz) + ")";
+  c.beginPath(); c.arc(350, 14, 5, 0, 6.2832); c.fill();
+
+  // Lucy'nin ışık izi
+  for (let i = izler.length - 1; i >= 0; i--) {
+    const p = izler[i];
+    p.yas += 1 / 60;
+    if (p.yas >= IZ_OMUR) { izler.splice(i, 1); continue; }
+    const alfa = 1 - p.yas / IZ_OMUR;
+    const r = 2 + Math.sin(t * 4 + p.faz) * 0.8;
+    c.fillStyle = "rgba(" + IZ_RENK + "," + (alfa * 0.25) + ")";
+    c.beginPath(); c.arc(p.x, p.y, r * 2.5, 0, 6.2832); c.fill();
+    c.fillStyle = "rgba(" + IZ_RENK + "," + alfa + ")";
+    c.beginPath(); c.arc(p.x, p.y, r, 0, 6.2832); c.fill();
+  }
+}
+
+// =====================================================
+//  ÇİZİM
+// =====================================================
+function ciz(dt) {
+  zaman += dt;
+  arka.setTransform(1, 0, 0, 1, 0, 0);
+  cizArka(zaman);
+  if (pencereTur) cizPencere(pencereTur, zaman);
+
+  miaEkran.konumla(mia.x, mia.y, mia.aci);
+  lucyEkran.konumla(lucy.x, lucy.y, 0);
+
+  // etkileşim ipucu
+  const z = (!kilitli() && (sahne === "oda" || sahne === "bahce")) ? aktifZon() : null;
+  if (z) {
+    etkilesimKutu.textContent = "E · " + z.etiket;
+    etkilesimKutu.style.left = (mia.x + 16) * OLCEK + "px";
+    etkilesimKutu.style.top = (mia.y - 4) * OLCEK + "px";
+    etkilesimKutu.style.display = "block";
+  } else {
+    etkilesimKutu.style.display = "none";
+  }
+
+  // ekran sarsıntısı
+  if (titre > 0) {
+    titre -= dt;
+    oda.style.transform = "translate(" + ((Math.random() * 8 - 4) | 0) + "px," + ((Math.random() * 8 - 4) | 0) + "px)";
+    if (titre <= 0) oda.style.transform = "";
+  }
+}
+
+// =====================================================
+//  OYUN DÖNGÜSÜ
+// =====================================================
+odaBaslat();
+let son = performance.now();
+function dongu(simdi) {
+  let dt = (simdi - son) / 1000;
+  son = simdi;
+  if (dt > 0.1) dt = 0.1;   // sekme arkada kalırsa zıplamasın
+  guncelle(dt);
+  ciz(dt);
+  requestAnimationFrame(dongu);
+}
+requestAnimationFrame(dongu);
+</script>
+</body>
+</html>
